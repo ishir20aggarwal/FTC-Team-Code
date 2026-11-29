@@ -8,13 +8,7 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.ServoImplEx;
 
-import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
-import org.firstinspires.ftc.vision.VisionPortal;
-import org.firstinspires.ftc.vision.opencv.ColorBlobLocatorProcessor;
-import org.firstinspires.ftc.vision.opencv.ColorRange;
-import org.firstinspires.ftc.vision.opencv.ImageRegion;
-
-import java.util.List;
+import com.qualcomm.robotcore.hardware.ColorSensor;
 
 @TeleOp(name="MainBiobuzz", group="TeleOp")
 public class MainBiobuzz extends LinearOpMode {
@@ -32,8 +26,8 @@ public class MainBiobuzz extends LinearOpMode {
     private boolean isPollen = false;
     private boolean bPressedLast = false;
 
-    private boolean launcherOn = false;
-    private double launchPower = 1200;
+    private boolean launcherOn = true;
+    private double launchPower = 0;
 
     private final double pollenServoPos = 0.6;
     private final double nectarServoPos = 0.4;
@@ -42,19 +36,18 @@ public class MainBiobuzz extends LinearOpMode {
     private final double POWER_STEP = 50;
     private final long ADJUST_DELAY_MS = 120;
     private long lastAdjustTime = 0;
+    private boolean isShooting = false;
 
     private boolean intakeMotorsOn = false;
     private boolean xPressedLast = false;
+    private double red, blue, green;
 
     private boolean yPressedLast = false;
 
     // Vision Members
 
-    /*private VisionPortal visionPortal;
-    private ColorBlobLocatorProcessor redLocator;
-    private ColorBlobLocatorProcessor blueLocator;
-    private ColorBlobLocatorProcessor yellowLocator;
-*/
+    private ColorSensor colorSensor;
+
     private String detectedColor = "NONE";
 
     @Override
@@ -76,9 +69,6 @@ public class MainBiobuzz extends LinearOpMode {
             sendTelemetry();
         }
 
-        /*if (visionPortal != null) {
-            visionPortal.close();
-        }*/
     }
 
     private void initHardware() {
@@ -115,6 +105,7 @@ public class MainBiobuzz extends LinearOpMode {
         rightTransfer.setDirection(DcMotorSimple.Direction.REVERSE);
 
         scooper = hardwareMap.get(ServoImplEx.class, "scooper");
+        colorSensor = hardwareMap.get(ColorSensor.class, "colorSensor");
 
 
 
@@ -124,36 +115,10 @@ public class MainBiobuzz extends LinearOpMode {
         // Default starting positions
         servoLeft.setPosition(initServoPos);
         servoRight.setPosition(initServoPos);
-        scooper.setPosition(0.17);
+        scooper.setPosition(0.25);
 
         // Separate processors to track each color range
-        /*redLocator = new ColorBlobLocatorProcessor.Builder()
-                .setTargetColorRange(ColorRange.RED)
-                .setContourMode(ColorBlobLocatorProcessor.ContourMode.EXTERNAL_ONLY)
-                .setRoi(ImageRegion.entireFrame())
-                .setBlurSize(2)
-                .build();
 
-        blueLocator = new ColorBlobLocatorProcessor.Builder()
-                .setTargetColorRange(ColorRange.BLUE)
-                .setContourMode(ColorBlobLocatorProcessor.ContourMode.EXTERNAL_ONLY)
-                .setRoi(ImageRegion.entireFrame())
-                .setBlurSize(2)
-                .build();
-
-        yellowLocator = new ColorBlobLocatorProcessor.Builder()
-                .setTargetColorRange(ColorRange.YELLOW)
-                .setContourMode(ColorBlobLocatorProcessor.ContourMode.EXTERNAL_ONLY)
-                .setRoi(ImageRegion.entireFrame())
-                .setBlurSize(2)
-                .build();
-
-        visionPortal = new VisionPortal.Builder()
-                .setCamera(hardwareMap.get(WebcamName.class, "Webcam 1"))
-                .addProcessor(redLocator)
-                .addProcessor(blueLocator)
-                .addProcessor(yellowLocator)
-                .build();*/
 
         //drive = new MecanumDrive(hardwareMap, new Pose2d(0, 0, 0));
     }
@@ -226,7 +191,7 @@ public class MainBiobuzz extends LinearOpMode {
     private void launch() {
         double p = launcherOn ? launchPower : 0;
         flywheel.setVelocity(p);
-        scooper.setPosition(0.75);
+        //scooper.setPosition(0.75);
     }
 
     private void handleIntakeMotorsToggle() {
@@ -234,52 +199,74 @@ public class MainBiobuzz extends LinearOpMode {
             intakeMotorsOn = !intakeMotorsOn;
         }
         intake.setPower(intakeMotorsOn ? 1 : 0);
-        rightTransfer.setPower(intakeMotorsOn ? 0.5 : 0);
-        leftTransfer.setPower(intakeMotorsOn ? 0.5 : 0);
+        rightTransfer.setPower(intakeMotorsOn ? 0.65 : 0);
+        leftTransfer.setPower(intakeMotorsOn ? 0.65 : 0);
         xPressedLast = gamepad1.x;
     }
 
     private void handleLaunchSequence() {
         boolean b = gamepad1.b;
 
-        if (b && !bPressedLast) {
-            launcherOn = !launcherOn;
+        if (b && !bPressedLast && !isShooting) {
+
+            new Thread(() -> {
+                try {
+
+                    isShooting = true;
+                    scooper.setPosition(0.92);
+                    sleepQuiet(1000);
+                    //launcherOn = false;
+                    scooper.setPosition(0.25);
+                } finally {
+                    isShooting = false;
+                }
+            }).start();
         }
 
         bPressedLast = b;
     }
+    private void sleepQuiet(long ms) {
+        try { Thread.sleep(ms); } catch (Exception ignored) {}
+    }
 
-    private boolean hasValidBlob(List<ColorBlobLocatorProcessor.Blob> blobs, double minArea) {
-        for (ColorBlobLocatorProcessor.Blob blob : blobs) {
-            if (blob.getContourArea() > minArea) {
-                return true;
-            }
+    private String readDetectedColor() {
+        red = 0;
+        green = 0;
+        blue = 0;
+
+        if(colorSensor.alpha()==0){
+            red = colorSensor.red();
+            green = colorSensor.green();
+            blue = colorSensor.blue();
+        } else {
+            red = ((double)colorSensor.red() / colorSensor.alpha());
+            green = ((double)colorSensor.green() / colorSensor.alpha());
+            blue = ((double)colorSensor.blue() / colorSensor.alpha());
+
         }
-        return false;
+
+
+
+        if (red>=0.8 && green>=1.5 && blue<=0.5) {
+            return "YELLOW";
+        } else if (red>=1.2 && green <=1.0 && blue<=0.7) {
+            return "RED";
+        } else if (red<=0.3 && green <=0.7 && blue>=2.0) {
+            return "BLUE";
+        }
+
+        return "NONE";
     }
 
     private void handleSwitch() {
-        boolean y = gamepad1.y;
-        if (y && !yPressedLast) {
-            isPollen = !isPollen;
-        }
-        yPressedLast = y;
-
-       /* boolean redFound = hasValidBlob(redLocator.getBlobs(), 50);
-        boolean blueFound = hasValidBlob(blueLocator.getBlobs(), 50);
-        boolean yellowFound = hasValidBlob(yellowLocator.getBlobs(), 50);
-
         // Determine current color seen
-        if (redFound) {
-            detectedColor = "RED";
-        } else if (blueFound) {
-            detectedColor = "BLUE";
-        } else if (yellowFound) {
-            detectedColor = "YELLOW";
-        } else {
-            detectedColor = "NONE";
-        }*/
+        detectedColor = readDetectedColor();
 
+        if (detectedColor.equals("RED") || detectedColor.equals("BLUE")) {
+            isPollen = false;
+        } else {
+            isPollen = true;
+        }
 
         if (isPollen) {
             servoLeft.setPosition(pollenServoPos);
@@ -289,7 +276,6 @@ public class MainBiobuzz extends LinearOpMode {
             servoRight.setPosition(nectarServoPos);
         }
     }
-
     private void sendTelemetry() {
         telemetry.addData("Drivetrain speed:", rightBack.getPower());
         telemetry.addData("Speed scale:", speedScale);
@@ -306,6 +292,12 @@ public class MainBiobuzz extends LinearOpMode {
         telemetry.addData("Servo Left Position:", servoLeft.getPosition());
         telemetry.addData("Servo Right Position:", servoRight.getPosition());
         telemetry.addData("Scooper Position: ", scooper.getPosition());
+        telemetry.addData("isShooting:",isShooting);
+        telemetry.addData("red:",red);
+        telemetry.addData("green:",green);
+        telemetry.addData("blue:",blue);
+
+
         telemetry.addLine("||||||||");
 
         telemetry.update();
