@@ -27,10 +27,10 @@ public class MainBiobuzz extends LinearOpMode {
     private boolean bPressedLast = false;
 
     private boolean launcherOn = true;
-    private double launchPower = 0;
+    private double launchPower = 1050;
 
-    private final double pollenServoPos = 0.6;
-    private final double nectarServoPos = 0.4;
+    private final double pollenServoPos = 0.64;
+    private final double nectarServoPos = 0.42;
     private final double initServoPos = 0.3;
 
     private final double POWER_STEP = 50;
@@ -40,16 +40,18 @@ public class MainBiobuzz extends LinearOpMode {
 
     private boolean intakeMotorsOn = false;
     private boolean xPressedLast = false;
-    private double red, blue, green;
-
-    private boolean yPressedLast = false;
-
-    // Vision Members
-
     private ColorSensor colorSensor;
 
-    private String detectedColor = "NONE";
+    private double red, green, blue;
+    private double normalizedRed, normalizedGreen, normalizedBlue;
 
+    private String detectedColor = "NONE";
+    private String candidateColor = "NONE";
+
+    private int matchingColorReadings = 0;
+
+    private final int REQUIRED_COLOR_READINGS = 3;
+    private final double MIN_COLOR_VALUE = 30;
     @Override
     public void runOpMode() {
         initHardware();
@@ -115,7 +117,8 @@ public class MainBiobuzz extends LinearOpMode {
         // Default starting positions
         servoLeft.setPosition(initServoPos);
         servoRight.setPosition(initServoPos);
-        scooper.setPosition(0.25);
+        intakeMotorsOn = true;
+        scooper.setPosition(0.28);
 
         // Separate processors to track each color range
 
@@ -134,7 +137,7 @@ public class MainBiobuzz extends LinearOpMode {
         double r = gamepad1.right_stick_x;      // rotation
 
         double x = gamepad1.right_trigger - gamepad1.left_trigger;
-        x *= 0.60;
+        x *= 0.6;
 
         double fl = y + x + r;
         double bl = y - x + r;
@@ -166,6 +169,7 @@ public class MainBiobuzz extends LinearOpMode {
 
         lastDpadUp = gamepad1.dpad_up;
         lastDpadDown = gamepad1.dpad_down;
+
 
 
         leftFront.setPower(fl * speedScale);
@@ -213,7 +217,11 @@ public class MainBiobuzz extends LinearOpMode {
                 try {
 
                     isShooting = true;
-                    scooper.setPosition(0.92);
+                    scooper.setPosition(0.45);
+                    sleepQuiet(500);
+                    scooper.setPosition(0.65);
+                    sleepQuiet(500);
+                    scooper.setPosition(0.85 );
                     sleepQuiet(1000);
                     //launcherOn = false;
                     scooper.setPosition(0.25);
@@ -229,44 +237,74 @@ public class MainBiobuzz extends LinearOpMode {
         try { Thread.sleep(ms); } catch (Exception ignored) {}
     }
 
+
     private String readDetectedColor() {
-        red = 0;
-        green = 0;
-        blue = 0;
+        red = colorSensor.red();
+        green = colorSensor.green();
+        blue = colorSensor.blue();
 
-        if(colorSensor.alpha()==0){
-            red = colorSensor.red();
-            green = colorSensor.green();
-            blue = colorSensor.blue();
-        } else {
-            red = ((double)colorSensor.red() / colorSensor.alpha());
-            green = ((double)colorSensor.green() / colorSensor.alpha());
-            blue = ((double)colorSensor.blue() / colorSensor.alpha());
+        double total = red + green + blue;
 
+        if (total < MIN_COLOR_VALUE) {
+            normalizedRed = 0;
+            normalizedGreen = 0;
+            normalizedBlue = 0;
+            return "NONE";
         }
 
+        normalizedRed = red / total;
+        normalizedGreen = green / total;
+        normalizedBlue = blue / total;
 
-
-        if (red>=0.8 && green>=1.5 && blue<=0.5) {
+        if (normalizedRed > 0.38 &&
+                normalizedGreen > 0.32 &&
+                normalizedBlue < 0.20) {
             return "YELLOW";
-        } else if (red>=1.2 && green <=1.0 && blue<=0.7) {
+        }
+
+        if (normalizedRed > 0.48 &&
+                normalizedGreen < 0.32 &&
+                normalizedBlue < 0.25) {
             return "RED";
-        } else if (red<=0.3 && green <=0.7 && blue>=2.0) {
+        }
+
+        if (normalizedBlue > 0.40 &&
+                normalizedRed < 0.35 &&
+                normalizedGreen < 0.40) {
             return "BLUE";
         }
 
         return "NONE";
     }
 
-    private void handleSwitch() {
-        // Determine current color seen
-        detectedColor = readDetectedColor();
 
-        if (detectedColor.equals("RED") || detectedColor.equals("BLUE")) {
-            isPollen = false;
+
+    private void handleSwitch() {
+        String currentColor = readDetectedColor();
+
+        if (currentColor.equals(candidateColor)) {
+            matchingColorReadings++;
         } else {
-            isPollen = true;
+            candidateColor = currentColor;
+            matchingColorReadings = 1;
         }
+
+        if (matchingColorReadings >= REQUIRED_COLOR_READINGS) {
+            detectedColor = candidateColor;
+        }
+
+        if (detectedColor.equals("YELLOW")) {
+            isPollen = true;
+        } else if (detectedColor.equals("RED") ||
+                detectedColor.equals("BLUE")) {
+            isPollen = false;
+        }
+//        if (gamepad1.yWasPressed()) {
+//            isPollen = true;
+//        } else if(gamepad1.aWasPressed()){
+//            isPollen = false;
+//        }
+
 
         if (isPollen) {
             servoLeft.setPosition(pollenServoPos);
@@ -276,6 +314,7 @@ public class MainBiobuzz extends LinearOpMode {
             servoRight.setPosition(nectarServoPos);
         }
     }
+
     private void sendTelemetry() {
         telemetry.addData("Drivetrain speed:", rightBack.getPower());
         telemetry.addData("Speed scale:", speedScale);
@@ -293,12 +332,21 @@ public class MainBiobuzz extends LinearOpMode {
         telemetry.addData("Servo Right Position:", servoRight.getPosition());
         telemetry.addData("Scooper Position: ", scooper.getPosition());
         telemetry.addData("isShooting:",isShooting);
-        telemetry.addData("red:",red);
-        telemetry.addData("green:",green);
-        telemetry.addData("blue:",blue);
-
-
         telemetry.addLine("||||||||");
+        telemetry.addData("Detected Color:", detectedColor);
+        telemetry.addData("Candidate Color:", candidateColor);
+        telemetry.addData("Matching Readings:", matchingColorReadings);
+        telemetry.addLine("||||||||");
+        telemetry.addData("Raw Red:", red);
+        telemetry.addData("Raw Green:", green);
+        telemetry.addData("Raw Blue:", blue);
+        telemetry.addLine("||||||||");
+        telemetry.addData("Normalized Red:", normalizedRed);
+        telemetry.addData("Normalized Green:", normalizedGreen);
+        telemetry.addData("Normalized Blue:", normalizedBlue);
+
+
+        //telemetry.addLine("||||||||");
 
         telemetry.update();
     }
