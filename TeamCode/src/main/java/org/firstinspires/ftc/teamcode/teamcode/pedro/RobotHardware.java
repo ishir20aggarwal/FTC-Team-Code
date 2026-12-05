@@ -22,10 +22,10 @@ public class RobotHardware {
     public boolean bPressedLast = false;
 
     public boolean launcherOn = false;
-    public double launchPower = 1200;
+    public double launchPower = 1050;
 
-    public final double pollenServoPos = 0.6;
-    public final double nectarServoPos = 0.4;
+    public final double pollenServoPos = 0.64;
+    public final double nectarServoPos = 0.42;
     public final double initServoPos = 0.3;
     public RobotHardware(HardwareMap hardwareMap){
         flywheel = hardwareMap.get(DcMotorEx.class, "flywheel");
@@ -57,7 +57,7 @@ public class RobotHardware {
         // Default starting positions
         servoLeft.setPosition(initServoPos);
         servoRight.setPosition(initServoPos);
-        scooper.setPosition(0.17);
+        scooper.setPosition(0.28);
     }
 }
 

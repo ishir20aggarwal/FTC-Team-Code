@@ -45,7 +45,7 @@ public class RED_NoFlowerSolo extends LinearOpMode {
     // Autonomous routine
     public Command autoRoutine() {
         return sequential(
-                instant(() -> robot.flywheel.setVelocity(1200)),
+                instant(() -> robot.flywheel.setVelocity(1050)),
                 instant(() -> robot.intake.setPower(1)),
                 instant(() -> robot.leftTransfer.setPower(0.5)),
                 instant(() -> robot.rightTransfer.setPower(0.5)),
@@ -117,7 +117,10 @@ public class RED_NoFlowerSolo extends LinearOpMode {
     }
     public Command launch(){
         return sequential(
-                instant(() -> robot.scooper.setPosition(0.2))
+                instant(() -> robot.scooper.setPosition(0.45)),
+                instant(() -> robot.scooper.setPosition(0.65)),
+                instant(() -> robot.scooper.setPosition(0.85)),
+                instant(() -> robot.scooper.setPosition(0.25))
         );
     }
 }

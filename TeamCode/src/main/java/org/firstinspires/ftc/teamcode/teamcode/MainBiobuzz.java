@@ -50,7 +50,7 @@ public class MainBiobuzz extends LinearOpMode {
 
     private int matchingColorReadings = 0;
 
-    private final int REQUIRED_COLOR_READINGS = 3;
+    private final int REQUIRED_COLOR_READINGS = 1;
     private final double MIN_COLOR_VALUE = 30;
     @Override
     public void runOpMode() {
@@ -221,7 +221,7 @@ public class MainBiobuzz extends LinearOpMode {
                     sleepQuiet(500);
                     scooper.setPosition(0.65);
                     sleepQuiet(500);
-                    scooper.setPosition(0.85 );
+                    scooper.setPosition(0.87 );
                     sleepQuiet(1000);
                     //launcherOn = false;
                     scooper.setPosition(0.25);
@@ -256,21 +256,21 @@ public class MainBiobuzz extends LinearOpMode {
         normalizedGreen = green / total;
         normalizedBlue = blue / total;
 
-        if (normalizedRed > 0.38 &&
-                normalizedGreen > 0.32 &&
-                normalizedBlue < 0.20) {
+        if (normalizedRed > 0.23 &&
+                normalizedGreen > 0.43 &&
+                normalizedBlue < 0.3) {
             return "YELLOW";
         }
 
-        if (normalizedRed > 0.48 &&
-                normalizedGreen < 0.32 &&
-                normalizedBlue < 0.25) {
+        if (normalizedRed > 0.25 &&
+                normalizedGreen < 0.41 &&
+                normalizedBlue < 0.35) {
             return "RED";
         }
 
         if (normalizedBlue > 0.40 &&
-                normalizedRed < 0.35 &&
-                normalizedGreen < 0.40) {
+                normalizedRed < 0.18 &&
+                normalizedGreen < 0.38) {
             return "BLUE";
         }
 

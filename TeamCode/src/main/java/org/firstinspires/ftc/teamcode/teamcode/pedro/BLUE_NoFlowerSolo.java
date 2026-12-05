@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode;
 
-import static com.pedropathing.api.Paths.*;
 import com.pedropathing.api.Paths;
 
 import com.pedropathing.api.PoseFactory;
@@ -15,7 +14,6 @@ import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
-import com.qualcomm.robotcore.robot.Robot;
 
 import org.firstinspires.ftc.teamcode.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.teamcode.pedro.RobotHardware;
@@ -28,35 +26,48 @@ public class BLUE_NoFlowerSolo extends LinearOpMode {
 
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
-    private final Pose start = poseFactory.of(57.1, 10.1, 90);
-    private final Pose point1 = poseFactory.of(57.1, 10.1, 90);
-    private final Pose point2Start = poseFactory.of(57.1, 10.1, 90);
-    private final Pose point2 = poseFactory.of(13.2245, 23.3454, 270);
-    private final Pose point2Control1 = poseFactory.of(48.9571, 31.3137, 0);
-    private final Pose point3 = poseFactory.of(11.9793, 11.3037, 265);
-    private final Pose point4 = poseFactory.of(12.8262, 23.7335, -93.8975);
-    private final Pose point5 = poseFactory.of(11.9905, 11.0647, -93.7737);
-    private final Pose point6Start = poseFactory.of(11.9905, 11.0647, 265);
-    private final Pose point6 = poseFactory.of(46.5497, 118.8047, 275);
-    private final Pose point6Control1 = poseFactory.of(18.9759, 81.6079, 0);
-    private final Pose point7Start = poseFactory.of(46.5497, 118.8047, 275);
-    private final Pose point7 = poseFactory.of(12.0208, 115.7697, 275);
+    private final Pose start = poseFactory.of(83.8514, 132.3032, 270);
+    private final Pose path1 = poseFactory.of(127.4042, 128.5264, 75);
+    private final Pose path1Control1 = poseFactory.of(98.8266, 105.0002, 0);
+    private final Pose point2 = poseFactory.of(130.505, 131.4011, 75);
+    private final Pose point3 = poseFactory.of(127.3629, 128.6305, 75);
+    private final Pose point4 = poseFactory.of(130.5493, 131.4357, 75);
+    private final Pose penStroke = poseFactory.of(81.498, 9.3461, 90);
+    private final Pose penStrokeThrough1 = poseFactory.of(127.4989, 113.3289, 0);
+    private final Pose penStrokeThrough2 = poseFactory.of(124.1162, 95.4865, 0);
+    private final Pose penStrokeThrough3 = poseFactory.of(125.2647, 76.958, 0);
+    private final Pose penStrokeThrough4 = poseFactory.of(126.5959, 58.4073, 0);
+    private final Pose penStrokeThrough5 = poseFactory.of(122.5383, 42.7226, 0);
+    private final Pose penStrokeThrough6 = poseFactory.of(107.451, 37.3844, 0);
+    private final Pose penStrokeThrough7 = poseFactory.of(87.507, 30.9136, 0);
+    private final Pose penStroke_2 = poseFactory.of(131.2193, 22.9914, 90);
+    private final Pose penStroke_2Through1 = poseFactory.of(82.9934, 21.1237, 0);
+    private final Pose penStroke_2Through2 = poseFactory.of(86.5615, 23.5577, 0);
+    private final Pose penStroke_2Through3 = poseFactory.of(94.3524, 25.2345, 0);
+    private final Pose penStroke_2Through4 = poseFactory.of(102.4215, 25.5587, 0);
+    private final Pose penStroke_2Through5 = poseFactory.of(110.4306, 26.1691, 0);
+    private final Pose penStroke_2Through6 = poseFactory.of(118.5109, 26.4123, 0);
+    private final Pose penStroke_2Through7 = poseFactory.of(122.1957, 24.6141, 0);
 
     // Autonomous routine
     public Command autoRoutine() {
         return sequential(
-                instant(() -> robot.flywheel.setVelocity(1200)),
+                instant(() -> robot.flywheel.setVelocity(1050)),
+
                 instant(() -> robot.intake.setPower(1)),
                 instant(() -> robot.leftTransfer.setPower(0.5)),
                 instant(() -> robot.rightTransfer.setPower(0.5)),
+                instant(() -> robot.servoLeft.setPosition(0.64)),
+                instant(() -> robot.servoRight.setPosition(0.64)),
+                waitUntil(()->robot.flywheel.getVelocity()>950),
                 launch(),
+                follow(follower, path1()),
                 follow(follower, path2()),
                 follow(follower, path3()),
                 follow(follower, path4()),
-                follow(follower, path5()),
-                follow(follower, path6()),
+                follow(follower, penStroke()),
                 launch(),
-                follow(follower, path7())
+                follow(follower, penStroke_2())
         );
     }
 
@@ -89,11 +100,11 @@ public class BLUE_NoFlowerSolo extends LinearOpMode {
     }
 
     public Path path1() {
-        return Paths.line(start, point1).linear(start, point1);
+        return Paths.curve(start, path1Control1, path1).linear(start, path1);
     }
 
     public Path path2() {
-        return Paths.curve(point2Start, point2Control1, point2).linear(point2Start, point2);
+        return Paths.line(path1, point2).constant(point2);
     }
 
     public Path path3() {
@@ -101,23 +112,23 @@ public class BLUE_NoFlowerSolo extends LinearOpMode {
     }
 
     public Path path4() {
-        return Paths.line(point3, point4).reverseTangent();
+        return Paths.line(point3, point4).constant(point4);
     }
 
-    public Path path5() {
-        return Paths.line(point4, point5).tangent();
+    public Path penStroke() {
+        return Paths.through(point4, penStrokeThrough1, penStrokeThrough2, penStrokeThrough3, penStrokeThrough4, penStrokeThrough5, penStrokeThrough6, penStrokeThrough7, penStroke).constant(penStroke);
     }
 
-    public Path path6() {
-        return Paths.curve(point6Start, point6Control1, point6).linear(point6Start, point6);
-    }
-
-    public Path path7() {
-        return Paths.line(point7Start, point7).linear(point7Start, point7);
+    public Path penStroke_2() {
+        return Paths.through(penStroke, penStroke_2Through1, penStroke_2Through2, penStroke_2Through3, penStroke_2Through4, penStroke_2Through5, penStroke_2Through6, penStroke_2Through7, penStroke_2).constant(penStroke_2);
     }
     public Command launch(){
         return sequential(
-                instant(() -> robot.scooper.setPosition(0.2))
+                instant(() -> robot.scooper.setPosition(0.45)),
+                instant(() -> robot.scooper.setPosition(0.65)),
+                instant(() -> robot.scooper.setPosition(0.85)),
+                instant(() -> robot.scooper.setPosition(0.25))
         );
     }
+
 }
