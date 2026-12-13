@@ -22,7 +22,7 @@ public class RobotHardware {
     public boolean bPressedLast = false;
 
     public boolean launcherOn = false;
-    public double launchPower = 1050;
+    public double launchPower = 980;
 
     public final double pollenServoPos = 0.64;
     public final double nectarServoPos = 0.42;
@@ -57,7 +57,7 @@ public class RobotHardware {
         // Default starting positions
         servoLeft.setPosition(initServoPos);
         servoRight.setPosition(initServoPos);
-        scooper.setPosition(0.28);
+        scooper.setPosition(0.42);
     }
 }
 

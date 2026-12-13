@@ -1,8 +1,10 @@
 repositories {
     mavenCentral()
     google()
-    maven { url = 'https://maven.brott.dev' }
+    maven { url = 'https://pedropathing.com' }
     maven { url = 'https://repo.dairy.foundation/releases/' }
+    maven { url = 'https://mymaven.bylazar.com/releases' }
+    maven { url = 'https://jitpack.io' }
 }
 
 dependencies {
@@ -21,4 +23,6 @@ dependencies {
     implementation 'com.pedropathing:revhub:3.0.2'
     implementation 'com.pedropathing:tuning:1.0.3'
     //implementation 'com.acmerobotics.dashboard:dashboard:0.5.1'
+
+    implementation 'com.github.Mallen220:TurtleTracerLib:3.1.1'
 }
