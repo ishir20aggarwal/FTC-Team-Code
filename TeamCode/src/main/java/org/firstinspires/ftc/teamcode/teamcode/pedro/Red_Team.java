@@ -40,6 +40,8 @@ public class Red_Team {
     private Path startPointTOPath1;
     private Path Path1TOpoint2;
     private Path pathToShoot;
+    private Path pathToPosea;
+    private Pose shootPosea;
 
 
     public Red_Team(
@@ -63,6 +65,7 @@ public class Red_Team {
         point2 = p.of(12.708, 118.040, 270);
         point2_line1_control1 = p.of(56.900, 102.414, 0.0);
         shootPose = p.of(42,119,308);
+        shootPosea = p.of(61,127,270);
 
         follower.setPose(startPoint);
     }
@@ -78,9 +81,13 @@ public class Red_Team {
         Path1TOpoint2 = curve(shootPose, p.of(56.900, 102.414, 0.0), point2).constant(
                 Math.toRadians(270)
         );
-        pathToShoot = line(startPoint,shootPose).linear(
+        pathToShoot = line(shootPosea,shootPose).linear(
                 Math.toRadians(270),
                 Math.toRadians(308)
+        );
+        pathToPosea = line (startPoint,shootPosea).linear(
+                Math.toRadians(270),
+                Math.toRadians(270)
         );
     }
 
@@ -128,6 +135,7 @@ public class Red_Team {
                 instant(() -> robot.leftTransfer.setPower(0.65)),
                 instant(() -> robot.rightTransfer.setPower(0.65)),
 
+                PedroCommands.follow(follower, pathToPosea),
                 PedroCommands.follow(follower, pathToShoot),
                 launch(),
                 PedroCommands.follow(follower, Path1TOpoint2)

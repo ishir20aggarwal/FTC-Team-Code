@@ -82,7 +82,7 @@ public class Red_Solo {
         point4 = ctx.pose(p.of(10.987, 17.70, 270));
         point5 = ctx.pose(p.of(10.687, 20.5, 270));
         point6 = ctx.pose(p.of(10.987, 17.70, 270));
-        point7 = ctx.pose(p.of(17.663, 93.805, 270));
+        point7 = ctx.pose(p.of(11.663, 96.805, 270));
         point7_line6_control1 = ctx.pose(p.of(27.09, 118.07, 0.0));
         point8 = ctx.pose(p.of(18.4, 97, 275));
         point8_line7_control1 = ctx.pose(p.of(42.295, 100.716, 0.0));
@@ -127,7 +127,7 @@ public class Red_Solo {
         );
         startToShoot = line(startPoint,shootPoint).linear(
                 ctx.heading(Math.toRadians(90)),
-                ctx.heading(Math.toRadians(39))
+                ctx.heading(Math.toRadians(40))
         );
 
     }
