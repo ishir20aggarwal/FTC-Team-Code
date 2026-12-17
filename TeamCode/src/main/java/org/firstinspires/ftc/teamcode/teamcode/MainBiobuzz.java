@@ -1,6 +1,8 @@
 
 package org.firstinspires.ftc.teamcode.teamcode;
 
+import com.pedropathing.follower.Follower;
+import com.pedropathing.follower.ManualDrive;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.CRServo;
@@ -8,13 +10,36 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.ServoImplEx;
-
+import com.pedropathing.api.PoseFactory;
+import com.pedropathing.math.Pose;
+import com.pedropathing.follower.Follower;
+import com.pedropathing.drivetrain.DrivePowers;
+import com.pedropathing.follower.ManualDrive;
 import com.qualcomm.robotcore.hardware.ColorSensor;
+
+import org.firstinspires.ftc.teamcode.teamcode.pedro.Constants;
 
 @TeleOp(name="MainBiobuzz", group="TeleOp")
 public class MainBiobuzz extends LinearOpMode {
 
     private DcMotorEx leftFront, rightFront, leftBack, rightBack;
+    private Follower follower;
+    private final PoseFactory p = PoseFactory.degrees();
+    private final Pose startPose = p.of(70.75,70.75,90);
+    private boolean autoAlignEnabled = false;
+    private boolean rightStickPressedLast = false;
+    private boolean dpadLeftPressedLast = false;
+    private boolean dpadRightPressedLast = false;
+
+    private int selectedHive = 0;
+
+    private final double HIVE_1_X = 57.85;
+    private final double HIVE_1_Y = 82.62;
+
+    private final double HIVE_2_X = 57.67;
+    private final double HIVE_2_Y = 56.08;
+
+    private double targetHeading = 0;
     private DcMotorEx flywheel;
     private ServoImplEx servoLeft, servoRight;
 
@@ -81,6 +106,8 @@ public class MainBiobuzz extends LinearOpMode {
     }
 
     private void initHardware() {
+        follower = Constants.create(hardwareMap);
+        follower.setPose(startPose);
         leftFront = hardwareMap.get(DcMotorEx.class, "leftFront");
         leftBack  = hardwareMap.get(DcMotorEx.class, "leftBack");
         rightFront = hardwareMap.get(DcMotorEx.class, "rightFront");
@@ -140,49 +167,105 @@ public class MainBiobuzz extends LinearOpMode {
 
     // 2. Replace your existing method with this one
     private void handleDriving() {
-        double y = -gamepad1.left_stick_y;      // forward/back
-        double r = gamepad1.right_stick_x;      // rotation
 
-        double x = gamepad1.right_trigger - gamepad1.left_trigger;
-        x *= 0.6;
+        boolean rightStick = gamepad1.right_stick_button;
+        boolean dpadLeft = gamepad1.dpad_left;
+        boolean dpadRight = gamepad1.dpad_right;
 
-        double fl = y + x + r;
-        double bl = y - x + r;
-        double fr = y - x - r;
-        double br = y + x - r;
-
-        // Normalize so nothing exceeds 1
-        double max = Math.max(
-                Math.max(Math.abs(fl), Math.abs(bl)),
-                Math.max(Math.abs(fr), Math.abs(br))
-        );
-
-        if (max > 1.0) {
-            fl /= max;
-            bl /= max;
-            fr /= max;
-            br /= max;
+        if (rightStick && !rightStickPressedLast) {
+            autoAlignEnabled = !autoAlignEnabled;
         }
 
-        if (gamepad1.a && gamepad1.dpad_up && !lastDpadUp) {
-            speedScale = Math.min(1.0, speedScale + 0.1);
+        if (dpadLeft && !dpadLeftPressedLast) {
+            selectedHive = 0;
         }
 
-
-        if (gamepad1.a && gamepad1.dpad_down && !lastDpadDown) {
-            speedScale = Math.max(0.1, speedScale - 0.1);
+        if (dpadRight && !dpadRightPressedLast) {
+            selectedHive = 1;
         }
 
+        rightStickPressedLast = rightStick;
+        dpadLeftPressedLast = dpadLeft;
+        dpadRightPressedLast = dpadRight;
 
-        lastDpadUp = gamepad1.dpad_up;
-        lastDpadDown = gamepad1.dpad_down;
+        double forward = gamepad1.left_stick_y;
+        double lateral = gamepad1.left_stick_x;
+        double turn = gamepad1.right_stick_x;
 
+        DrivePowers powers = new DrivePowers(forward, lateral, turn);
 
+        if (autoAlignEnabled) {
 
-        leftFront.setPower(fl * speedScale);
-        leftBack.setPower(bl * speedScale);
-        rightFront.setPower(fr * speedScale);
-        rightBack.setPower(br * speedScale);
+            if (Math.abs(turn) > 0.12) {
+                autoAlignEnabled = false;
+            } else {
+
+                double targetX = selectedHive == 0 ? HIVE_1_X : HIVE_2_X;
+                double targetY = selectedHive == 0 ? HIVE_1_Y : HIVE_2_Y;
+
+                targetHeading = Math.atan2(
+                        targetY - follower.pose().y(),
+                        targetX - follower.pose().x()
+                );
+
+                powers = ManualDrive.headingLock(
+                        follower,
+                        Constants.headingController,
+                        powers,
+                        targetHeading
+                );
+            }
+        }
+
+        follower.manual(powers);
+        follower.update();
+
+        if (gamepad1.a) {
+            follower.setPose(startPose);
+        }
+        //        double y = -gamepad1.left_stick_y;      // forward/back
+//        double r = gamepad1.right_stick_x;      // rotation
+//
+//        double x = gamepad1.right_trigger - gamepad1.left_trigger;
+//        x *= 0.6;
+//
+//        double fl = y + x + r;
+//        double bl = y - x + r;
+//        double fr = y - x - r;
+//        double br = y + x - r;
+//
+//        // Normalize so nothing exceeds 1
+//        double max = Math.max(
+//                Math.max(Math.abs(fl), Math.abs(bl)),
+//                Math.max(Math.abs(fr), Math.abs(br))
+//        );
+//
+//        if (max > 1.0) {
+//            fl /= max;
+//            bl /= max;
+//            fr /= max;
+//            br /= max;
+//        }
+//
+//        if (gamepad1.a && gamepad1.dpad_up && !lastDpadUp) {
+//            speedScale = Math.min(1.0, speedScale + 0.1);
+//        }
+//
+//
+//        if (gamepad1.a && gamepad1.dpad_down && !lastDpadDown) {
+//            speedScale = Math.max(0.1, speedScale - 0.1);
+//        }
+//
+//
+//        lastDpadUp = gamepad1.dpad_up;
+//        lastDpadDown = gamepad1.dpad_down;
+//
+//
+//
+//        leftFront.setPower(fl * speedScale);
+//        leftBack.setPower(bl * speedScale);
+//        rightFront.setPower(fr * speedScale);
+//        rightBack.setPower(br * speedScale);
     }
 
     private void handleLauncherPowerAdjust() {
@@ -354,10 +437,14 @@ public class MainBiobuzz extends LinearOpMode {
     private void sendTelemetry() {
         telemetry.addData("Drivetrain speed:", rightBack.getPower());
         telemetry.addData("Speed scale:", speedScale);
-        telemetry.addLine("||||||||");
+        telemetry.addData("Current position",follower.pose());
+        telemetry.addLine("==========");
+        telemetry.addData("Auto Align", autoAlignEnabled);
+        telemetry.addData("Selected Hive", selectedHive == 0 ? "Hive 1" : "Hive 2");
+        telemetry.addData("Target Heading", Math.toDegrees(targetHeading));
+        telemetry.addData("Current Heading", Math.toDegrees(follower.pose().heading()));
+        telemetry.addLine("=============");
 
-
-        telemetry.addData("Detected Color:", detectedColor);
 
 
         telemetry.addData("Launcher Velocity:", flywheel.getVelocity());
@@ -370,7 +457,7 @@ public class MainBiobuzz extends LinearOpMode {
         telemetry.addData("Servo Right Position:", servoRight.getPosition());
         telemetry.addData("Scooper Position: ", scooper.getPosition());
         telemetry.addData("isShooting:",isShooting);
-        telemetry.addLine("===== COLOR DEBUG =====");
+        telemetry.addLine("================");
         telemetry.addData("Current Sensor Color:", sensorColorNow);
         telemetry.addData("Last Valid Color:", detectedColor);
         telemetry.addData("Last Detection Age (ms):",
