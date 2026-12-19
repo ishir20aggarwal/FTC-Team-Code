@@ -22,14 +22,14 @@ public class ServoProgrammer extends LinearOpMode {
     public void runOpMode() {
         // Initialize servos
         servoLeft = hardwareMap.get(Servo.class, "scooper");
-       // servoRight = hardwareMap.get(Servo.class, "servoRight");
+        //servoRight = hardwareMap.get(Servo.class, "servoRight");
 
         // Reverse right servo so they move in unison
         //servoRight.setDirection(Servo.Direction.REVERSE);
         //servoLeft.setDirection(Servo.Direction.REVERSE);
 
         // Move to default center position
-        setPosition(0);
+        setPosition(0.4);
 
 
         telemetry.addData("Status", "Initialized. Press play to tune.");

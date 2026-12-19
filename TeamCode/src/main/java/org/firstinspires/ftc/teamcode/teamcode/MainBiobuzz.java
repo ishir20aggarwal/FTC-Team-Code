@@ -16,6 +16,7 @@ import com.pedropathing.follower.Follower;
 import com.pedropathing.drivetrain.DrivePowers;
 import com.pedropathing.follower.ManualDrive;
 import com.qualcomm.robotcore.hardware.ColorSensor;
+import com.qualcomm.robotcore.hardware.VoltageSensor;
 
 import org.firstinspires.ftc.teamcode.teamcode.pedro.Constants;
 
@@ -53,11 +54,23 @@ public class MainBiobuzz extends LinearOpMode {
     private boolean bPressedLast = false;
 
     private boolean launcherOn = true;
-    private double launchPower = 980;
+    private double launchPower = 1070;
 
-    private final double pollenServoPos = 0.61;
-    private final double nectarServoPos = 0.42;
+    private final double pollenServoPos = 0.70;
+    private final double nectarServoPos = 0.5;
     private final double initServoPos = 0.3;
+
+    private final double scooperStartPos = 0.29;
+    private final double scooperOnePos = 0.48;
+
+
+
+    private final double scooperTwoPos = 0.67;
+
+    private final double scooperThreePos = 0.78;
+
+    private final double scooperFourPos = 0.93;
+
 
     private final double POWER_STEP = 10;
     private final long ADJUST_DELAY_MS = 120;
@@ -69,6 +82,7 @@ public class MainBiobuzz extends LinearOpMode {
     private boolean intakeMotorsOn = false;
     private boolean xPressedLast = false;
     private ColorSensor colorSensor;
+    //private VoltageSensor voltageSensor;
 
     private double red, green, blue;
     private double normalizedRed, normalizedGreen, normalizedBlue;
@@ -143,6 +157,8 @@ public class MainBiobuzz extends LinearOpMode {
         scooper = hardwareMap.get(ServoImplEx.class, "scooper");
         colorSensor = hardwareMap.get(ColorSensor.class, "colorSensor");
 
+       // voltageSensor = hardwareMap.get(VoltageSensor.class,"Control hub");
+
 
 
 
@@ -152,7 +168,7 @@ public class MainBiobuzz extends LinearOpMode {
         servoLeft.setPosition(pollenServoPos);
         servoRight.setPosition(pollenServoPos);
         intakeMotorsOn = true;
-        scooper.setPosition(0.25);
+        scooper.setPosition(scooperStartPos);
 
         // Separate processors to track each color range
 
@@ -188,9 +204,9 @@ public class MainBiobuzz extends LinearOpMode {
         dpadLeftPressedLast = dpadLeft;
         dpadRightPressedLast = dpadRight;
 
-        double forward = gamepad1.left_stick_y;
-        double lateral = gamepad1.left_stick_x;
-        double turn = gamepad1.right_stick_x;
+        double forward = -gamepad1.left_stick_y;
+        double lateral = -(gamepad1.right_trigger - gamepad1.left_trigger);
+        double turn = -gamepad1.right_stick_x;
 
         DrivePowers powers = new DrivePowers(forward, lateral, turn);
 
@@ -284,6 +300,7 @@ public class MainBiobuzz extends LinearOpMode {
 
     private void launch() {
         double p = launcherOn ? launchPower : 0;
+        //double voltage = voltageSensor.getVoltage();
         flywheel.setVelocity(p);
         //scooper.setPosition(0.75);
     }
@@ -308,19 +325,19 @@ public class MainBiobuzz extends LinearOpMode {
 
                     isShooting = true;
                     launchPower -=50;
-                    scooper.setPosition(0.47);
-                    sleepQuiet(750);
-                    scooper.setPosition(0.65);
+                    scooper.setPosition(scooperOnePos);
+                    sleepQuiet(1000);
+                    scooper.setPosition(scooperTwoPos);
                     launchPower +=50;
-                    sleepQuiet(750);
+                    sleepQuiet(1000);
                     launchPower +=50;
-                    scooper.setPosition(0.78);
-                    sleepQuiet(750);
+                    scooper.setPosition(scooperThreePos);
+                    sleepQuiet(1000);
                     launchPower -=50;
-                    scooper.setPosition(0.879);
+                    scooper.setPosition(scooperFourPos);
                     sleepQuiet(220);
                     //launcherOn = false;
-                    scooper.setPosition(0.25);
+                    scooper.setPosition(scooperStartPos);
                 } finally {
                     isShooting = false;
                 }
@@ -331,9 +348,9 @@ public class MainBiobuzz extends LinearOpMode {
         if(gamepad1.dpadUpWasPressed()){
             new Thread(() -> {
                 try {
-                    scooper.setPosition(0.879);
-                    sleepQuiet(800);
-                    scooper.setPosition(0.25);
+                    scooper.setPosition(scooperFourPos);
+                    sleepQuiet(820);
+                    scooper.setPosition(scooperStartPos);
 
                 } finally {
                     isShooting = false;
